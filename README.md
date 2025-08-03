@@ -91,9 +91,20 @@ Set these in your chosen platform:
 ### Important Notes
 
 - **WhatsApp Authentication**: The bot uses local authentication. You'll need to scan the QR code when it first starts.
+- **QR Code Access**: After deployment, visit `https://your-app-name.onrender.com/qr` to scan the QR code.
 - **Persistence**: WhatsApp sessions are stored in a volume for persistence across restarts.
 - **Single Instance**: The bot is configured to run as a single instance to avoid conflicts.
 - **Render Free Tier**: Limited to 750 hours/month. Consider upgrading for 24/7 operation.
+
+### Getting QR Code on Render
+
+1. **Deploy your bot to Render**
+2. **Wait for the bot to start** (check logs for "Generating QR code...")
+3. **Visit your Render URL**: `https://your-app-name.onrender.com/qr`
+4. **Scan the QR code** with WhatsApp on your phone
+5. **The bot will be ready** once authenticated
+
+**Alternative**: Check the Render logs in the dashboard to see the QR code in the console output.
 
 ## API Integration
 

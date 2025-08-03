@@ -4,15 +4,67 @@ const qrcode = require('qrcode-terminal');
 const axios = require('axios');
 const http = require('http');
 
-// Simple HTTP server for health checks
+// Global variable to store QR code
+let currentQRCode = null;
+let qrCodeTimestamp = null;
+
+// Simple HTTP server for health checks and QR code access
 const server = http.createServer((req, res) => {
   if (req.url === '/' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ 
       status: 'healthy', 
       service: 'WhatsApp Bot',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      qr_available: currentQRCode !== null,
+      qr_timestamp: qrCodeTimestamp
     }));
+  } else if (req.url === '/qr' && req.method === 'GET') {
+    if (currentQRCode) {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>WhatsApp QR Code</title>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+            .qr-container { margin: 20px auto; max-width: 400px; }
+            .qr-code { font-family: monospace; white-space: pre; font-size: 12px; }
+            .instructions { background: #f0f0f0; padding: 15px; border-radius: 5px; margin: 20px 0; }
+            .status { color: #666; font-size: 14px; }
+          </style>
+        </head>
+        <body>
+          <h1>📱 WhatsApp QR Code</h1>
+          <div class="instructions">
+            <p><strong>Instructions:</strong></p>
+            <ol style="text-align: left;">
+              <li>Open WhatsApp on your phone</li>
+              <li>Go to Settings > Linked Devices</li>
+              <li>Tap "Link a Device"</li>
+              <li>Scan the QR code below</li>
+            </ol>
+          </div>
+          <div class="qr-container">
+            <div class="qr-code">${currentQRCode}</div>
+          </div>
+          <div class="status">
+            <p>QR Code generated at: ${qrCodeTimestamp}</p>
+            <p>If QR code doesn't work, refresh this page or check the logs.</p>
+          </div>
+        </body>
+        </html>
+      `);
+    } else {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ 
+        error: 'QR code not available yet',
+        message: 'Please wait for the bot to generate a QR code'
+      }));
+    }
   } else {
     res.writeHead(404);
     res.end('Not Found');
@@ -21,6 +73,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(3000, () => {
   console.log('🏥 Health check server running on port 3000');
+  console.log('📱 QR code available at: /qr');
 });
 
 // API configuration
@@ -74,13 +127,24 @@ const client = new Client({
 
 client.on('qr', (qr) => {
   console.log('🔄 Generating QR code...');
+  
+  // Store QR code for web access
+  currentQRCode = qr;
+  qrCodeTimestamp = new Date().toISOString();
+  
+  // Display in terminal
   qrcode.generate(qr, { small: true });
+  
   console.log('📲 Scan QR dengan WhatsApp di HP Anda');
   console.log('💡 Jika QR tidak muncul, coba restart aplikasi');
+  console.log('🌐 QR code also available at: https://your-render-url.onrender.com/qr');
 });
 
 client.on('ready', () => {
   console.log('✅ Neuronovai bot siap digunakan');
+  // Clear QR code when authenticated
+  currentQRCode = null;
+  qrCodeTimestamp = null;
 });
 
 client.on('loading_screen', (percent, message) => {
