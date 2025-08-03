@@ -1,0 +1,118 @@
+# WhatsApp Bot for Neuronova AI
+
+A WhatsApp bot that integrates with the Neuronova AI API to provide intelligent responses in WhatsApp groups.
+
+## Features
+
+- 🤖 **AI-Powered Responses**: Integrates with Neuronova AI API
+- 📱 **WhatsApp Group Support**: Works in any WhatsApp group
+- 🔍 **Smart Mention Detection**: Responds to `@Neuronovai` mentions
+- 📊 **Detailed Logging**: Comprehensive logging for debugging
+- 🏥 **Health Checks**: Built-in health monitoring
+- 🐳 **Docker Ready**: Containerized for easy deployment
+
+## How to Use
+
+1. **Add the bot to a WhatsApp group**
+2. **Mention the bot**: `@Neuronovai [your message]`
+3. **Get AI responses** from the Neuronova API
+
+## Local Development
+
+```bash
+# Install dependencies
+npm install
+
+# Start the bot
+node index.js
+
+# Scan QR code with WhatsApp
+```
+
+## Deployment on Northflank
+
+### Option 1: Using Northflank CLI
+
+1. **Install Northflank CLI**:
+   ```bash
+   npm install -g @northflank/cli
+   ```
+
+2. **Login to Northflank**:
+   ```bash
+   northflank login
+   ```
+
+3. **Deploy the application**:
+   ```bash
+   northflank deploy
+   ```
+
+### Option 2: Using Northflank Dashboard
+
+1. **Push your code to GitHub**
+2. **Go to Northflank Dashboard**
+3. **Create a new project**
+4. **Connect your GitHub repository**
+5. **Use the `northflank.yaml` configuration**
+
+### Environment Variables
+
+Set these in Northflank dashboard:
+
+- `API_BASE_URL`: Your Neuronova AI API URL (default: https://neuronova-ai.karyavirtual.com)
+- `API_KEY`: Your API key (default: Nova123$)
+- `NODE_ENV`: Set to `production`
+
+### Important Notes
+
+- **WhatsApp Authentication**: The bot uses local authentication. You'll need to scan the QR code when it first starts.
+- **Persistence**: WhatsApp sessions are stored in a volume for persistence across restarts.
+- **Single Instance**: The bot is configured to run as a single instance to avoid conflicts.
+
+## API Integration
+
+The bot calls the Neuronova AI API at:
+- **Endpoint**: `POST /api/chat/external`
+- **Headers**: 
+  - `X-API-Key`: Your API key
+  - `Content-Type`: `application/json`
+- **Body**: 
+  ```json
+  {
+    "message": "user message",
+    "user_id": "whatsapp-group-id"
+  }
+  ```
+
+## Health Check
+
+The bot includes a health check endpoint at `GET /` that returns:
+```json
+{
+  "status": "healthy",
+  "service": "WhatsApp Bot",
+  "timestamp": "2025-08-03T23:35:35.990Z"
+}
+```
+
+## Troubleshooting
+
+### QR Code Issues
+- Ensure the bot has proper permissions
+- Check if WhatsApp Web is accessible
+- Try restarting the container
+
+### API Connection Issues
+- Verify the API URL is correct
+- Check if the API key is valid
+- Ensure network connectivity
+
+### Container Issues
+- Check container logs: `northflank logs wa-bot`
+- Verify resource allocation
+- Check health check status
+
+## Support
+
+For issues or questions, check the logs and ensure all environment variables are properly set. 
