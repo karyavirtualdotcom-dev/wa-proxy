@@ -7,7 +7,7 @@ services:
     source:
       type: git
       repository: .
-      branch: main
+      branch: master
     build:
       dockerfile: Dockerfile
     resources:
