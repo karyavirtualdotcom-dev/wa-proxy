@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: neuronovai-wa-bot
+    env: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_BASE_URL
+        value: https://neuronova-ai.karyavirtual.com
+      - key: API_KEY
+        value: Nova123$
+    healthCheckPath: /
+    autoDeploy: true 

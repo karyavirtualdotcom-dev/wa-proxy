@@ -1,0 +1,18 @@
+# Manual Render Deployment Configuration
+# Copy these settings when creating a new Web Service in Render
+
+# Service Type: Web Service
+# Environment: Node
+# Build Command: npm install
+# Start Command: node index.js
+
+# Environment Variables to set in Render Dashboard:
+# NODE_ENV=production
+# API_BASE_URL=https://neuronova-ai.karyavirtual.com
+# API_KEY=Nova123$
+
+# Health Check Path: /
+# Auto-Deploy: Yes (if connected to GitHub)
+
+# Plan: Starter (or higher for better performance)
+# Region: Choose closest to your users 

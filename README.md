@@ -29,10 +29,35 @@ node index.js
 # Scan QR code with WhatsApp
 ```
 
-## Deployment on Northflank
+## Deployment Options
 
-### Option 1: Using Northflank CLI
+### Option 1: Deploy on Render (Recommended)
 
+#### Using render.yaml (Automatic)
+1. **Go to [Render Dashboard](https://dashboard.render.com)**
+2. **Create a new Web Service**
+3. **Connect your GitHub repository**: `novrian6/neuronovai_wa_proxy`
+4. **Render will automatically detect the `render.yaml` configuration**
+5. **Deploy!**
+
+#### Manual Setup
+1. **Go to [Render Dashboard](https://dashboard.render.com)**
+2. **Create a new Web Service**
+3. **Connect your GitHub repository**: `novrian6/neuronovai_wa_proxy`
+4. **Set the following configuration**:
+   - **Environment**: Node
+   - **Build Command**: `npm install`
+   - **Start Command**: `node index.js`
+   - **Health Check Path**: `/`
+5. **Add Environment Variables**:
+   - `NODE_ENV`: `production`
+   - `API_BASE_URL`: `https://neuronova-ai.karyavirtual.com`
+   - `API_KEY`: `Nova123$`
+6. **Deploy!**
+
+### Option 2: Deploy on Northflank
+
+#### Using Northflank CLI
 1. **Install Northflank CLI**:
    ```bash
    npm install -g @northflank/cli
@@ -48,8 +73,7 @@ node index.js
    northflank deploy
    ```
 
-### Option 2: Using Northflank Dashboard
-
+#### Using Northflank Dashboard
 1. **Push your code to GitHub**
 2. **Go to Northflank Dashboard**
 3. **Create a new project**
@@ -58,7 +82,7 @@ node index.js
 
 ### Environment Variables
 
-Set these in Northflank dashboard:
+Set these in your chosen platform:
 
 - `API_BASE_URL`: Your Neuronova AI API URL (default: https://neuronova-ai.karyavirtual.com)
 - `API_KEY`: Your API key (default: Nova123$)
@@ -69,6 +93,7 @@ Set these in Northflank dashboard:
 - **WhatsApp Authentication**: The bot uses local authentication. You'll need to scan the QR code when it first starts.
 - **Persistence**: WhatsApp sessions are stored in a volume for persistence across restarts.
 - **Single Instance**: The bot is configured to run as a single instance to avoid conflicts.
+- **Render Free Tier**: Limited to 750 hours/month. Consider upgrading for 24/7 operation.
 
 ## API Integration
 
