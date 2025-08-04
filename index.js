@@ -248,10 +248,15 @@ client.on('qr', async (qr) => {
 
 client.on('ready', () => {
   console.log('✅ Neuronovai bot siap digunakan');
+  console.log('📱 WhatsApp Web successfully authenticated');
+  console.log('🤖 Bot is ready to receive and respond to messages');
+  
   // Clear QR code when authenticated
   currentQRCode = null;
   currentQRCodeHTML = null;
   qrCodeTimestamp = null;
+  
+  console.log('🧹 QR code cleared from memory');
 });
 
 client.on('loading_screen', (percent, message) => {
@@ -264,6 +269,24 @@ client.on('authenticated', () => {
 
 client.on('auth_failure', (msg) => {
   console.log('❌ Authentication failed:', msg);
+  console.log('🔧 This might be due to:');
+  console.log('   - WhatsApp app was closed during scanning');
+  console.log('   - Network connectivity issues');
+  console.log('   - Multiple device limit reached');
+});
+
+client.on('disconnected', (reason) => {
+  console.log('🔌 WhatsApp Web disconnected:', reason);
+  console.log('🔄 You may need to scan the QR code again');
+  
+  // Reset QR code for re-authentication
+  currentQRCode = null;
+  currentQRCodeHTML = null;
+  qrCodeTimestamp = null;
+});
+
+client.on('loading_screen', (percent, message) => {
+  console.log(`🔄 Loading WhatsApp Web: ${percent}% - ${message}`);
 });
 
 client.on('message', async (message) => {
