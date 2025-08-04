@@ -75,6 +75,8 @@ const server = http.createServer((req, res) => {
 server.listen(3000, () => {
   console.log('🏥 Health check server running on port 3000');
   console.log('📱 QR code available at: /qr');
+  console.log('🌐 Service URL: https://neuronovai-wa-proxy.onrender.com');
+  console.log('📊 Health check: https://neuronovai-wa-proxy.onrender.com/');
 });
 
 // API configuration
@@ -119,7 +121,6 @@ const client = new Client({
       '--disable-features=VizDisplayCompositor',
       '--no-first-run',
       '--no-zygote',
-      '--single-process',
       '--disable-extensions',
       '--disable-background-timer-throttling',
       '--disable-backgrounding-occluded-windows',
@@ -136,11 +137,47 @@ const client = new Client({
       '--use-mock-keychain',
       '--hide-scrollbars',
       '--mute-audio',
-      '--disable-blink-features=AutomationControlled'
+      '--disable-blink-features=AutomationControlled',
+      '--disable-background-networking',
+      '--disable-component-extensions-with-background-pages',
+      '--disable-default-apps',
+      '--disable-client-side-phishing-detection',
+      '--disable-breakpad',
+      '--disable-renderer-backgrounding',
+      '--disable-sync',
+      '--force-color-profile=srgb',
+      '--metrics-recording-only',
+      '--no-first-run',
+      '--enable-automation',
+      '--password-store=basic',
+      '--use-mock-keychain',
+      '--enable-blink-features=IdleDetection',
+      '--export-tagged-pdf',
+      '--hide-scrollbars',
+      '--mute-audio',
+      '--about:blank',
+      '--remote-debugging-port=0',
+      '--allow-pre-commit-input',
+      '--disable-gpu-compositing',
+      '--enable-blink-features=IdleDetection',
+      '--disable-blink-features=AutomationControlled',
+      '--lang=en-US',
+      '--num-raster-threads=4',
+      '--enable-zero-copy',
+      '--enable-gpu-memory-buffer-compositor-resources',
+      '--enable-main-frame-before-activation',
+      '--renderer-client-id=4',
+      '--time-ticks-at-unix-epoch=-1754129315487720',
+      '--launch-time-ticks=131835632094',
+      '--shared-files',
+      '--enable-features=NetworkServiceInProcess2',
+      '--disable-features=AcceptCHFrame,AvoidUnnecessaryBeforeUnloadCheckSync,BackForwardCache,PaintHolding,Translate'
     ],
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
-    timeout: 60000,
-    protocolTimeout: 60000
+    timeout: 120000,
+    protocolTimeout: 120000,
+    ignoreDefaultArgs: ['--disable-extensions'],
+    ignoreHTTPSErrors: true
   }
 });
 
@@ -236,17 +273,36 @@ client.on('message', async (message) => {
   }
 });
 
-// Initialize WhatsApp client with error handling
-client.initialize().catch(err => {
-  console.error('❌ Failed to initialize WhatsApp client:', err.message);
-  console.error('🔧 This might be due to Puppeteer/Chromium issues in the container environment');
-  console.error('📋 Error details:', err);
+// Retry mechanism for WhatsApp initialization
+let retryCount = 0;
+const maxRetries = 3;
+const retryDelay = 5000; // 5 seconds
+
+function initializeWhatsApp() {
+  console.log(`🔄 Attempting to initialize WhatsApp client (attempt ${retryCount + 1}/${maxRetries})`);
   
-  // Keep the HTTP server running even if WhatsApp fails
-  console.log('🏥 HTTP server will continue running for health checks');
-  console.log('📱 WhatsApp functionality will be unavailable until the issue is resolved');
-  
-  // Update health check to show WhatsApp status
-  currentQRCode = null;
-  qrCodeTimestamp = null;
-});
+  client.initialize().then(() => {
+    console.log('✅ WhatsApp client initialized successfully');
+  }).catch(err => {
+    retryCount++;
+    console.error(`❌ Failed to initialize WhatsApp client (attempt ${retryCount}/${maxRetries}):`, err.message);
+    console.error('📋 Error details:', err);
+    
+    if (retryCount < maxRetries) {
+      console.log(`⏳ Retrying in ${retryDelay/1000} seconds...`);
+      setTimeout(initializeWhatsApp, retryDelay);
+    } else {
+      console.error('❌ Max retries reached. WhatsApp initialization failed.');
+      console.log('🔧 This might be due to Puppeteer/Chromium issues in the container environment');
+      console.log('🏥 HTTP server will continue running for health checks');
+      console.log('📱 WhatsApp functionality will be unavailable until the issue is resolved');
+      
+      // Update health check to show WhatsApp status
+      currentQRCode = null;
+      qrCodeTimestamp = null;
+    }
+  });
+}
+
+// Start initialization with retry mechanism
+initializeWhatsApp();
