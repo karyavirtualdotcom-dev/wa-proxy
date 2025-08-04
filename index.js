@@ -427,6 +427,30 @@ client.on('message', async (message) => {
       messageContent = messageContent.trim();
       console.log(`📝 Extracted message content: "${messageContent}"`);
       
+      // Check for self-introduction requests (in any language)
+      const introKeywords = [
+        'perkenalkan diri', 'perkenalkan', 'introduce yourself', 'who are you', 'siapa kamu',
+        'kenalkan diri', 'kenalkan', 'tell me about yourself', 'what are you',
+        'perkenalkan dirimu', 'kenalkan dirimu', 'introduce', 'introduction',
+        'presentasi', 'presentation', 'tentang kamu', 'about you'
+      ];
+      
+      const messageLower = messageContent.toLowerCase();
+      const isIntroRequest = introKeywords.some(keyword => messageLower.includes(keyword));
+      
+      if (isIntroRequest) {
+        console.log('🤖 Self-introduction request detected!');
+        const introResponse = `Halo! Saya adalah NeuronovAI, asisten AI yang dikembangkan oleh Nova Novriansyah. Saya dapat membantu Anda dengan berbagai pertanyaan dan tugas. Silakan ajukan pertanyaan atau minta bantuan apa saja! 😊`;
+        
+        try {
+          await message.reply(introResponse);
+          console.log('✅ Self-introduction response sent successfully');
+        } catch (error) {
+          console.error('❌ Failed to send self-introduction response:', error);
+        }
+        return;
+      }
+      
       if (messageContent) {
         console.log(`🤖 Neuronovai processing message: ${messageContent}`);
         console.log(`🌐 Calling API: ${API_BASE_URL}/api/chat/external`);
