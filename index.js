@@ -1,11 +1,13 @@
 // index.js
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
+const QRCode = require('qrcode');
 const axios = require('axios');
 const http = require('http');
 
 // Global variable to store QR code
 let currentQRCode = null;
+let currentQRCodeHTML = null;
 let qrCodeTimestamp = null;
 
 // Simple HTTP server for health checks and QR code access
@@ -51,7 +53,10 @@ const server = http.createServer((req, res) => {
               </ol>
             </div>
             <div class="qr-container">
-              <div class="qr-code">${currentQRCode}</div>
+              ${currentQRCodeHTML ? 
+                `<img src="${currentQRCodeHTML}" alt="WhatsApp QR Code" style="max-width: 300px; border: 1px solid #ccc; border-radius: 5px;">` :
+                `<div class="qr-code">${currentQRCode}</div>`
+              }
             </div>
             <div class="status">
               <p>QR Code generated at: ${qrCodeTimestamp}</p>
@@ -208,13 +213,29 @@ const client = new Client({
   }
 });
 
-client.on('qr', (qr) => {
+client.on('qr', async (qr) => {
   console.log('🔄 Generating QR code...');
   console.log('📊 QR code length:', qr.length);
   
   // Store QR code for web access
   currentQRCode = qr;
   qrCodeTimestamp = new Date().toISOString();
+  
+  // Generate HTML QR code
+  try {
+    currentQRCodeHTML = await QRCode.toDataURL(qr, {
+      width: 300,
+      margin: 2,
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF'
+      }
+    });
+    console.log('✅ HTML QR code generated successfully');
+  } catch (error) {
+    console.error('❌ Failed to generate HTML QR code:', error.message);
+    currentQRCodeHTML = null;
+  }
   
   // Display in terminal
   qrcode.generate(qr, { small: true });
@@ -229,6 +250,7 @@ client.on('ready', () => {
   console.log('✅ Neuronovai bot siap digunakan');
   // Clear QR code when authenticated
   currentQRCode = null;
+  currentQRCodeHTML = null;
   qrCodeTimestamp = null;
 });
 
