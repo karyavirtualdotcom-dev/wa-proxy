@@ -550,6 +550,11 @@ client.on('message', async (message) => {
 
     // Handle mentions - multiple detection methods (case insensitive)
     const messageLower = message.body.toLowerCase();
+    
+    // Extract the actual message content (remove all bot mentions - case insensitive)
+    let messageContent = message.body.replace(/@\d+/g, '');
+    messageContent = messageContent.replace(/@neuronovai/gi, '');
+    
     const isMentioned = message.mentionedIds.includes(client.info.wid._serialized) || 
                         messageLower.includes('@neuronovai') ||
                         messageLower.includes('@neuronova') ||
@@ -564,10 +569,6 @@ client.on('message', async (message) => {
       console.log(`   - Text contains @neuronova: ${messageLower.includes('@neuronova')}`);
       console.log(`   - Text contains @kang ai: ${messageLower.includes('@kang ai')}`);
       console.log(`   - Text contains @novai: ${messageLower.includes('@novai')}`);
-      
-      // Extract the actual message content (remove all bot mentions - case insensitive)
-      let messageContent = message.body.replace(/@\d+/g, '');
-      messageContent = messageContent.replace(/@neuronovai/gi, '');
       messageContent = messageContent.replace(/@neuronova/gi, '');
       messageContent = messageContent.replace(/@kang ai/gi, '');
       messageContent = messageContent.replace(/@novai/gi, '');
@@ -582,8 +583,8 @@ client.on('message', async (message) => {
         'presentasi', 'presentation', 'tentang kamu', 'about you'
       ];
       
-      const messageLower = messageContent.toLowerCase();
-      const isIntroRequest = introKeywords.some(keyword => messageLower.includes(keyword));
+      const contentLower = messageContent.toLowerCase();
+      const isIntroRequest = introKeywords.some(keyword => contentLower.includes(keyword));
       
       if (isIntroRequest) {
         console.log('🤖 Self-introduction request detected!');
