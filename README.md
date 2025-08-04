@@ -14,7 +14,11 @@ A WhatsApp bot that integrates with the Neuronova AI API to provide intelligent 
 ## How to Use
 
 1. **Add the bot to a WhatsApp group**
-2. **Mention the bot**: `@Neuronovai [your message]`
+2. **Mention the bot** using any of these keywords:
+   - `@Neuronovai [your message]`
+   - `@Neuronova [your message]`
+   - `@Kang AI [your message]`
+   - `@Novai [your message]`
 3. **Get AI responses** from the Neuronova API
 
 ## Local Development

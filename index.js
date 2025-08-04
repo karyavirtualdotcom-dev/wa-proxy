@@ -96,7 +96,13 @@ const server = http.createServer((req, res) => {
             <div class="auth-status">
               <h2>📱 Bot Status: Ready</h2>
               <p><strong>Your WhatsApp bot is now active and ready to use!</strong></p>
-              <p>You can now add the bot to WhatsApp groups and mention it with <code>@Neuronovai</code></p>
+              <p>You can now add the bot to WhatsApp groups and mention it with any of these keywords:</p>
+              <ul style="text-align: left; margin: 10px 0;">
+                <li><code>@Neuronovai</code></li>
+                <li><code>@Neuronova</code></li>
+                <li><code>@Kang AI</code></li>
+                <li><code>@Novai</code></li>
+              </ul>
             </div>
             <div class="auth-messages">
               <h3>📋 Authentication Log:</h3>
@@ -398,7 +404,9 @@ client.on('message', async (message) => {
     // Handle mentions - multiple detection methods
     const isMentioned = message.mentionedIds.includes(client.info.wid._serialized) || 
                         message.body.toLowerCase().includes('@neuronovai') ||
-                        message.body.toLowerCase().includes('@neuronova');
+                        message.body.toLowerCase().includes('@neuronova') ||
+                        message.body.toLowerCase().includes('@kang ai') ||
+                        message.body.toLowerCase().includes('@novai');
     
     if (isMentioned) {
       console.log('✅ Bot mention detected!');
@@ -406,9 +414,16 @@ client.on('message', async (message) => {
       console.log(`   - Mentioned IDs match: ${message.mentionedIds.includes(client.info.wid._serialized)}`);
       console.log(`   - Text contains @neuronovai: ${message.body.toLowerCase().includes('@neuronovai')}`);
       console.log(`   - Text contains @neuronova: ${message.body.toLowerCase().includes('@neuronova')}`);
+      console.log(`   - Text contains @kang ai: ${message.body.toLowerCase().includes('@kang ai')}`);
+      console.log(`   - Text contains @novai: ${message.body.toLowerCase().includes('@novai')}`);
       
-      // Extract the actual message content (remove bot mention)
-      const messageContent = message.body.replace(/@\d+/g, '').replace(/@neuronovai/gi, '').replace(/@neuronova/gi, '').trim();
+      // Extract the actual message content (remove all bot mentions)
+      let messageContent = message.body.replace(/@\d+/g, '');
+      messageContent = messageContent.replace(/@neuronovai/gi, '');
+      messageContent = messageContent.replace(/@neuronova/gi, '');
+      messageContent = messageContent.replace(/@kang ai/gi, '');
+      messageContent = messageContent.replace(/@novai/gi, '');
+      messageContent = messageContent.trim();
       console.log(`📝 Extracted message content: "${messageContent}"`);
       
       if (messageContent) {
