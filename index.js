@@ -16,6 +16,7 @@ const server = http.createServer((req, res) => {
       status: 'healthy', 
       service: 'WhatsApp Bot',
       timestamp: new Date().toISOString(),
+      whatsapp_status: client.pupPage ? 'connected' : 'disconnected',
       qr_available: currentQRCode !== null,
       qr_timestamp: qrCodeTimestamp
     }));
@@ -119,9 +120,27 @@ const client = new Client({
       '--no-first-run',
       '--no-zygote',
       '--single-process',
-      '--disable-extensions'
+      '--disable-extensions',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-field-trial-config',
+      '--disable-ipc-flooding-protection',
+      '--disable-hang-monitor',
+      '--disable-popup-blocking',
+      '--disable-prompt-on-repost',
+      '--disable-sync',
+      '--force-color-profile=srgb',
+      '--metrics-recording-only',
+      '--password-store=basic',
+      '--use-mock-keychain',
+      '--hide-scrollbars',
+      '--mute-audio',
+      '--disable-blink-features=AutomationControlled'
     ],
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    timeout: 60000,
+    protocolTimeout: 60000
   }
 });
 
@@ -217,4 +236,17 @@ client.on('message', async (message) => {
   }
 });
 
-client.initialize();
+// Initialize WhatsApp client with error handling
+client.initialize().catch(err => {
+  console.error('❌ Failed to initialize WhatsApp client:', err.message);
+  console.error('🔧 This might be due to Puppeteer/Chromium issues in the container environment');
+  console.error('📋 Error details:', err);
+  
+  // Keep the HTTP server running even if WhatsApp fails
+  console.log('🏥 HTTP server will continue running for health checks');
+  console.log('📱 WhatsApp functionality will be unavailable until the issue is resolved');
+  
+  // Update health check to show WhatsApp status
+  currentQRCode = null;
+  qrCodeTimestamp = null;
+});
