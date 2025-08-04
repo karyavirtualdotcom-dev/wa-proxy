@@ -4,7 +4,7 @@ services:
     env: node
     plan: starter
     buildCommand: npm install
-    startCommand: node index.js
+    startCommand: node --expose-gc --max-old-space-size=256 index.js
     envVars:
       - key: NODE_ENV
         value: production

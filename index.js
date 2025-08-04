@@ -145,7 +145,7 @@ const client = new Client({
   puppeteer: {
     headless: true,
     args: [
-      '--no-sandbox', 
+      '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-gpu',
@@ -175,39 +175,66 @@ const client = new Client({
       '--disable-default-apps',
       '--disable-client-side-phishing-detection',
       '--disable-breakpad',
-      '--disable-renderer-backgrounding',
       '--disable-sync',
-      '--force-color-profile=srgb',
-      '--metrics-recording-only',
-      '--no-first-run',
       '--enable-automation',
-      '--password-store=basic',
-      '--use-mock-keychain',
       '--enable-blink-features=IdleDetection',
       '--export-tagged-pdf',
-      '--hide-scrollbars',
-      '--mute-audio',
       '--about:blank',
       '--remote-debugging-port=0',
       '--allow-pre-commit-input',
       '--disable-gpu-compositing',
-      '--enable-blink-features=IdleDetection',
-      '--disable-blink-features=AutomationControlled',
       '--lang=en-US',
-      '--num-raster-threads=4',
+      '--num-raster-threads=2',
       '--enable-zero-copy',
       '--enable-gpu-memory-buffer-compositor-resources',
       '--enable-main-frame-before-activation',
       '--renderer-client-id=4',
-      '--time-ticks-at-unix-epoch=-1754129315487720',
-      '--launch-time-ticks=131835632094',
       '--shared-files',
       '--enable-features=NetworkServiceInProcess2',
-      '--disable-features=AcceptCHFrame,AvoidUnnecessaryBeforeUnloadCheckSync,BackForwardCache,PaintHolding,Translate'
+      '--disable-features=AcceptCHFrame,AvoidUnnecessaryBeforeUnloadCheckSync,BackForwardCache,PaintHolding,Translate',
+      '--memory-pressure-off',
+      '--max_old_space_size=128',
+      '--single-process',
+      '--disable-background-networking',
+      '--disable-default-apps',
+      '--disable-extensions',
+      '--disable-sync',
+      '--disable-translate',
+      '--hide-scrollbars',
+      '--mute-audio',
+      '--no-first-run',
+      '--safebrowsing-disable-auto-update',
+      '--disable-component-update',
+      '--disable-domain-reliability',
+      '--disable-features=TranslateUI',
+      '--disable-ipc-flooding-protection',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-features=AudioServiceOutOfProcess',
+      '--disable-features=VizDisplayCompositor',
+      '--disable-gpu-sandbox',
+      '--disable-software-rasterizer',
+      '--disable-background-networking',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-features=AudioServiceOutOfProcess',
+      '--disable-features=VizDisplayCompositor',
+      '--disable-gpu-sandbox',
+      '--disable-software-rasterizer',
+      '--disable-background-networking',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-features=AudioServiceOutOfProcess',
+      '--disable-features=VizDisplayCompositor',
+      '--disable-gpu-sandbox',
+      '--disable-software-rasterizer'
     ],
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
-    timeout: 120000,
-    protocolTimeout: 120000,
+    timeout: 60000,
+    protocolTimeout: 60000,
     ignoreDefaultArgs: ['--disable-extensions'],
     ignoreHTTPSErrors: true
   }
@@ -347,6 +374,30 @@ client.on('message', async (message) => {
   }
 });
 
+// Memory management
+let memoryCheckInterval;
+
+function startMemoryMonitoring() {
+  memoryCheckInterval = setInterval(() => {
+    const memUsage = process.memoryUsage();
+    const memUsageMB = {
+      rss: Math.round(memUsage.rss / 1024 / 1024),
+      heapUsed: Math.round(memUsage.heapUsed / 1024 / 1024),
+      heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024)
+    };
+    
+    console.log(`💾 Memory usage: RSS=${memUsageMB.rss}MB, Heap=${memUsageMB.heapUsed}MB/${memUsageMB.heapTotal}MB`);
+    
+    // Force garbage collection if memory usage is high
+    if (memUsageMB.heapUsed > 200) {
+      console.log('🧹 Forcing garbage collection...');
+      if (global.gc) {
+        global.gc();
+      }
+    }
+  }, 30000); // Check every 30 seconds
+}
+
 // Retry mechanism for WhatsApp initialization
 let retryCount = 0;
 const maxRetries = 3;
@@ -357,6 +408,8 @@ function initializeWhatsApp() {
   
   client.initialize().then(() => {
     console.log('✅ WhatsApp client initialized successfully');
+    // Start memory monitoring after successful initialization
+    startMemoryMonitoring();
   }).catch(err => {
     retryCount++;
     console.error(`❌ Failed to initialize WhatsApp client (attempt ${retryCount}/${maxRetries}):`, err.message);

@@ -45,5 +45,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD node -e "console.log('Health check passed')" || exit 1
 
-# Start the application with dumb-init
-CMD ["dumb-init", "--", "node", "index.js"] 
+# Start the application with dumb-init and garbage collection enabled
+CMD ["dumb-init", "--", "node", "--expose-gc", "index.js"] 
