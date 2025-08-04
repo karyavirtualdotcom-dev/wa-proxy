@@ -392,12 +392,22 @@ client.on('loading_screen', (percent, message) => {
 });
 
 client.on('message', async (message) => {
-  if (message.from.endsWith('@g.us')) {
-    console.log(`📩 Pesan dari grup: ${message.body}`);
-    console.log(`👤 From: ${message.from}`);
+  // Log ALL incoming messages (both private and group)
+  const isGroupMessage = message.from.endsWith('@g.us');
+  const messageType = isGroupMessage ? '📩 GROUP' : '💬 PRIVATE';
+  const timestamp = new Date().toLocaleString('id-ID');
+  
+  console.log(`\n${messageType} MESSAGE RECEIVED [${timestamp}]`);
+  console.log(`👤 From: ${message.from}`);
+  console.log(`📝 Message: ${message.body}`);
+  console.log(`📊 Message Type: ${message.type || 'text'}`);
+  console.log(`🆔 Message ID: ${message.id._serialized}`);
+  
+  if (isGroupMessage) {
+    console.log(`🏷️  Group: ${message.from}`);
     console.log(`🔍 Mentioned IDs: ${JSON.stringify(message.mentionedIds)}`);
     console.log(`🤖 Bot ID: ${client.info?.wid?._serialized || 'Not available yet'}`);
-
+    
     // Handle direct commands
     if (message.body === '!halo') {
       console.log('✅ Command detected: !halo');
@@ -480,7 +490,13 @@ client.on('message', async (message) => {
     } else {
       console.log('❌ Bot not mentioned in this message');
     }
+  } else {
+    // Handle private messages
+    console.log('💬 Private message received - Bot only responds in groups');
+    console.log('💡 To use the bot, add it to a WhatsApp group and mention it');
   }
+  
+  console.log('─'.repeat(50)); // Separator line
 });
 
 // Memory management
