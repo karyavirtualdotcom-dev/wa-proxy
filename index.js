@@ -150,11 +150,15 @@ const server = http.createServer((req, res) => {
   }
 });
 
+// Determine base URL based on environment
+const isCloud = process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT || process.env.RENDER;
+const BASE_URL = isCloud ? 'https://neuronovaiwaproxynode-production.up.railway.app' : 'http://localhost:3000';
+
 server.listen(3000, () => {
   console.log('🏥 Health check server running on port 3000');
   console.log('📱 QR code available at: /qr');
-  console.log('🌐 Service URL: https://neuronovai-wa-proxy.onrender.com');
-  console.log('📊 Health check: https://neuronovai-wa-proxy.onrender.com/');
+  console.log(`🌐 Service URL: ${BASE_URL}`);
+  console.log(`📊 Health check: ${BASE_URL}/`);
 });
 
 // API configuration
@@ -318,7 +322,7 @@ client.on('qr', async (qr) => {
   
   console.log('📲 Scan QR dengan WhatsApp di HP Anda');
   console.log('💡 Jika QR tidak muncul, coba restart aplikasi');
-  console.log('🌐 QR code also available at: https://neuronovai-wa-proxy.onrender.com/qr');
+  console.log(`🌐 QR code also available at: ${BASE_URL}/qr`);
   console.log('⏰ QR generated at:', qrCodeTimestamp);
 });
 
