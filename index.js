@@ -45,14 +45,61 @@ const server = http.createServer((req, res) => {
               .refresh-btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 10px; }
               .auth-status { background: #e8f5e8; border: 1px solid #4caf50; padding: 15px; border-radius: 5px; margin: 20px 0; }
               .auth-messages { text-align: left; font-family: monospace; font-size: 12px; background: #f9f9f9; padding: 10px; border-radius: 3px; }
+              .handshake-steps { background: #e3f2fd; border: 1px solid #2196f3; padding: 15px; border-radius: 5px; margin: 20px 0; }
+              .step { margin: 10px 0; padding: 8px; border-radius: 3px; }
+              .step.pending { background: #f5f5f5; color: #666; }
+              .step.active { background: #fff3e0; color: #f57c00; font-weight: bold; }
+              .step.completed { background: #e8f5e8; color: #388e3c; }
+              .step.failed { background: #ffebee; color: #d32f2f; }
+              .progress-bar { width: 100%; height: 20px; background: #f0f0f0; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+              .progress-fill { height: 100%; background: linear-gradient(90deg, #4caf50, #8bc34a); transition: width 0.3s ease; }
+              .connection-status { font-size: 18px; font-weight: bold; margin: 15px 0; }
+              .status.connected { color: #4caf50; }
+              .status.connecting { color: #ff9800; }
+              .status.disconnected { color: #f44336; }
             </style>
             <script>
-              // Auto-refresh every 5 seconds to check status
-              setTimeout(() => location.reload(), 5000);
+              // Auto-refresh every 3 seconds to check status
+              setTimeout(() => location.reload(), 3000);
             </script>
           </head>
           <body>
-            <h1>📱 WhatsApp QR Code</h1>
+            <h1>📱 WhatsApp QR Code & Handshake</h1>
+            
+            <div class="connection-status">
+              ${authenticationStatus === 'authenticated' ? 
+                '<span class="status connected">🟢 CONNECTED</span>' :
+                authenticationStatus === 'authenticating' || authenticationStatus === 'loading' ?
+                '<span class="status connecting">🟡 CONNECTING...</span>' :
+                '<span class="status disconnected">🔴 DISCONNECTED</span>'
+              }
+            </div>
+            
+            <div class="handshake-steps">
+              <h3>🔄 Authentication Steps</h3>
+              <div class="step ${authenticationStatus === 'waiting' || authenticationStatus === 'qr_available' ? 'active' : 'completed'}">
+                1️⃣ QR Code Generated - ${authenticationStatus === 'waiting' || authenticationStatus === 'qr_available' ? '⏳ Waiting for scan...' : '✅ Complete'}
+              </div>
+              <div class="step ${authenticationStatus === 'authenticating' ? 'active' : authenticationStatus === 'authenticated' ? 'completed' : 'pending'}">
+                2️⃣ QR Code Scanned - ${authenticationStatus === 'authenticating' ? '⏳ Processing...' : authenticationStatus === 'authenticated' ? '✅ Complete' : '⏳ Pending'}
+              </div>
+              <div class="step ${authenticationStatus === 'loading' ? 'active' : authenticationStatus === 'authenticated' ? 'completed' : 'pending'}">
+                3️⃣ WhatsApp Loading - ${authenticationStatus === 'loading' ? '⏳ Loading...' : authenticationStatus === 'authenticated' ? '✅ Complete' : '⏳ Pending'}
+              </div>
+              <div class="step ${authenticationStatus === 'authenticated' ? 'completed' : 'pending'}">
+                4️⃣ Bot Ready - ${authenticationStatus === 'authenticated' ? '✅ Complete' : '⏳ Pending'}
+              </div>
+              
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: ${
+                  authenticationStatus === 'waiting' || authenticationStatus === 'qr_available' ? '25%' :
+                  authenticationStatus === 'authenticating' ? '50%' :
+                  authenticationStatus === 'loading' ? '75%' :
+                  authenticationStatus === 'authenticated' ? '100%' : '0%'
+                }"></div>
+              </div>
+            </div>
+            
             <div class="instructions">
               <p><strong>Instructions:</strong></p>
               <ol style="text-align: left;">
@@ -62,16 +109,25 @@ const server = http.createServer((req, res) => {
                 <li>Scan the QR code below</li>
               </ol>
             </div>
+            
             <div class="qr-container">
               ${currentQRCodeHTML ? 
                 `<img src="${currentQRCodeHTML}" alt="WhatsApp QR Code" style="max-width: 300px; border: 1px solid #ccc; border-radius: 5px;">` :
                 `<div class="qr-code">${currentQRCode}</div>`
               }
             </div>
+            
             <div class="status">
               <p>QR Code generated at: ${qrCodeTimestamp}</p>
+              <p>Status: ${authenticationStatus}</p>
               <p>If QR code doesn't work, refresh this page or check the logs.</p>
             </div>
+            
+            <div class="auth-messages">
+              <h4>📋 Recent Activity:</h4>
+              ${authenticationMessages.slice(-5).map(msg => `<div>${msg}</div>`).join('')}
+            </div>
+            
             <button class="refresh-btn" onclick="location.reload()">🔄 Refresh Page</button>
           </body>
           </html>
@@ -95,6 +151,23 @@ const server = http.createServer((req, res) => {
           <body>
             <div class="success-icon">✅</div>
             <h1>🎉 WhatsApp Bot Successfully Authenticated!</h1>
+            
+            <div class="connection-status">
+              <span class="status connected">🟢 CONNECTED</span>
+            </div>
+            
+            <div class="handshake-steps">
+              <h3>🔄 Authentication Steps - COMPLETED</h3>
+              <div class="step completed">1️⃣ QR Code Generated - ✅ Complete</div>
+              <div class="step completed">2️⃣ QR Code Scanned - ✅ Complete</div>
+              <div class="step completed">3️⃣ WhatsApp Loading - ✅ Complete</div>
+              <div class="step completed">4️⃣ Bot Ready - ✅ Complete</div>
+              
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: 100%"></div>
+              </div>
+            </div>
+            
             <div class="auth-status">
               <h2>📱 Bot Status: Ready</h2>
               <p><strong>Your WhatsApp bot is now active and ready to use!</strong></p>
