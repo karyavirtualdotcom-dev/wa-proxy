@@ -234,7 +234,6 @@ const client = new Client({
       '--disable-features=AcceptCHFrame,AvoidUnnecessaryBeforeUnloadCheckSync,BackForwardCache,PaintHolding,Translate',
       '--memory-pressure-off',
       '--max_old_space_size=128',
-      '--single-process',
       '--disable-background-networking',
       '--disable-default-apps',
       '--disable-extensions',
@@ -466,11 +465,15 @@ function startMemoryMonitoring() {
 
 // Retry mechanism for WhatsApp initialization
 let retryCount = 0;
-const maxRetries = 3;
-const retryDelay = 5000; // 5 seconds
+const maxRetries = 5;
+const retryDelay = 10000; // 10 seconds
 
 function initializeWhatsApp() {
   console.log(`🔄 Attempting to initialize WhatsApp client (attempt ${retryCount + 1}/${maxRetries})`);
+  
+  // Reset status for new attempt
+  authenticationStatus = 'initializing';
+  authenticationMessages = [];
   
   client.initialize().then(() => {
     console.log('✅ WhatsApp client initialized successfully');
@@ -480,6 +483,9 @@ function initializeWhatsApp() {
     retryCount++;
     console.error(`❌ Failed to initialize WhatsApp client (attempt ${retryCount}/${maxRetries}):`, err.message);
     console.error('📋 Error details:', err);
+    
+    // Add error message to authentication log
+    authenticationMessages.push(`❌ Attempt ${retryCount} failed: ${err.message}`);
     
     if (retryCount < maxRetries) {
       console.log(`⏳ Retrying in ${retryDelay/1000} seconds...`);
@@ -491,6 +497,7 @@ function initializeWhatsApp() {
       console.log('📱 WhatsApp functionality will be unavailable until the issue is resolved');
       
       // Update health check to show WhatsApp status
+      authenticationStatus = 'failed';
       currentQRCode = null;
       qrCodeTimestamp = null;
     }
