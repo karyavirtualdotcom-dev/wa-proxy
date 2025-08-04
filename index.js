@@ -5,10 +5,12 @@ const QRCode = require('qrcode');
 const axios = require('axios');
 const http = require('http');
 
-// Global variable to store QR code
+// Global variable to store QR code and status
 let currentQRCode = null;
 let currentQRCodeHTML = null;
 let qrCodeTimestamp = null;
+let authenticationStatus = 'waiting';
+let authenticationMessages = [];
 
 // Simple HTTP server for health checks and QR code access
 const server = http.createServer((req, res) => {
@@ -39,7 +41,13 @@ const server = http.createServer((req, res) => {
               .instructions { background: #f0f0f0; padding: 15px; border-radius: 5px; margin: 20px 0; }
               .status { color: #666; font-size: 14px; }
               .refresh-btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 10px; }
+              .auth-status { background: #e8f5e8; border: 1px solid #4caf50; padding: 15px; border-radius: 5px; margin: 20px 0; }
+              .auth-messages { text-align: left; font-family: monospace; font-size: 12px; background: #f9f9f9; padding: 10px; border-radius: 3px; }
             </style>
+            <script>
+              // Auto-refresh every 5 seconds to check status
+              setTimeout(() => location.reload(), 5000);
+            </script>
           </head>
           <body>
             <h1>📱 WhatsApp QR Code</h1>
@@ -63,6 +71,38 @@ const server = http.createServer((req, res) => {
               <p>If QR code doesn't work, refresh this page or check the logs.</p>
             </div>
             <button class="refresh-btn" onclick="location.reload()">🔄 Refresh Page</button>
+          </body>
+          </html>
+        `);
+      } else if (authenticationStatus === 'authenticated') {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(`
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>WhatsApp Bot - Authenticated</title>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+              .auth-status { background: #e8f5e8; border: 1px solid #4caf50; padding: 20px; border-radius: 5px; margin: 20px 0; }
+              .auth-messages { text-align: left; font-family: monospace; font-size: 12px; background: #f9f9f9; padding: 15px; border-radius: 3px; margin: 20px 0; }
+              .success-icon { font-size: 48px; margin: 20px 0; }
+            </style>
+          </head>
+          <body>
+            <div class="success-icon">✅</div>
+            <h1>🎉 WhatsApp Bot Successfully Authenticated!</h1>
+            <div class="auth-status">
+              <h2>📱 Bot Status: Ready</h2>
+              <p><strong>Your WhatsApp bot is now active and ready to use!</strong></p>
+              <p>You can now add the bot to WhatsApp groups and mention it with <code>@Neuronovai</code></p>
+            </div>
+            <div class="auth-messages">
+              <h3>📋 Authentication Log:</h3>
+              ${authenticationMessages.map(msg => `<div>${msg}</div>`).join('')}
+            </div>
+            <p><small>This page will auto-refresh every 5 seconds to show current status.</small></p>
           </body>
           </html>
         `);
@@ -244,6 +284,10 @@ client.on('qr', async (qr) => {
   console.log('🔄 Generating QR code...');
   console.log('📊 QR code length:', qr.length);
   
+  // Update status
+  authenticationStatus = 'qr_available';
+  authenticationMessages = [];
+  
   // Store QR code for web access
   currentQRCode = qr;
   qrCodeTimestamp = new Date().toISOString();
@@ -278,6 +322,15 @@ client.on('ready', () => {
   console.log('📱 WhatsApp Web successfully authenticated');
   console.log('🤖 Bot is ready to receive and respond to messages');
   
+  // Update status
+  authenticationStatus = 'authenticated';
+  authenticationMessages = [
+    '✅ Neuronovai bot siap digunakan',
+    '📱 WhatsApp Web successfully authenticated',
+    '🤖 Bot is ready to receive and respond to messages',
+    '🧹 QR code cleared from memory'
+  ];
+  
   // Clear QR code when authenticated
   currentQRCode = null;
   currentQRCodeHTML = null;
@@ -292,6 +345,10 @@ client.on('loading_screen', (percent, message) => {
 
 client.on('authenticated', () => {
   console.log('🔐 WhatsApp Web authenticated successfully');
+  
+  // Update status
+  authenticationStatus = 'authenticating';
+  authenticationMessages.push('🔐 WhatsApp Web authenticated successfully');
 });
 
 client.on('auth_failure', (msg) => {
@@ -314,6 +371,15 @@ client.on('disconnected', (reason) => {
 
 client.on('loading_screen', (percent, message) => {
   console.log(`🔄 Loading WhatsApp Web: ${percent}% - ${message}`);
+  
+  // Update status during loading
+  authenticationStatus = 'loading';
+  authenticationMessages.push(`🔄 Loading: ${percent}% ${message}`);
+  
+  // Keep only last 10 messages
+  if (authenticationMessages.length > 10) {
+    authenticationMessages = authenticationMessages.slice(-10);
+  }
 });
 
 client.on('message', async (message) => {
