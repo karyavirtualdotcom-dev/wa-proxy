@@ -11,6 +11,8 @@ let currentQRCodeHTML = null;
 let qrCodeTimestamp = null;
 let authenticationStatus = 'waiting';
 let authenticationMessages = [];
+let lastQRGenerationTime = null;
+const QR_COOLDOWN_MS = 10000; // 10 seconds cooldown between QR generations
 
 // Simple HTTP server for health checks and QR code access
 const server = http.createServer((req, res) => {
@@ -290,8 +292,22 @@ const client = new Client({
 });
 
 client.on('qr', async (qr) => {
+  const now = Date.now();
+  
+  // Check if we're in cooldown period
+  if (lastQRGenerationTime && (now - lastQRGenerationTime) < QR_COOLDOWN_MS) {
+    console.log('⏳ QR generation skipped - cooldown period active');
+    console.log(`⏰ Next QR generation allowed in ${Math.ceil((QR_COOLDOWN_MS - (now - lastQRGenerationTime)) / 1000)} seconds`);
+    return;
+  }
+  
   console.log('🔄 Generating QR code...');
   console.log('📊 QR code length:', qr.length);
+  console.log('🔍 QR generation reason: Authentication required');
+  console.log('⏰ Previous QR timestamp:', qrCodeTimestamp);
+  
+  // Update last generation time
+  lastQRGenerationTime = now;
   
   // Update status
   authenticationStatus = 'qr_available';
@@ -372,10 +388,16 @@ client.on('disconnected', (reason) => {
   console.log('🔌 WhatsApp Web disconnected:', reason);
   console.log('🔄 You may need to scan the QR code again');
   
-  // Reset QR code for re-authentication
-  currentQRCode = null;
-  currentQRCodeHTML = null;
-  qrCodeTimestamp = null;
+  // Only reset QR code if it's a LOGOUT (not a temporary disconnection)
+  if (reason === 'LOGOUT') {
+    console.log('🚪 LOGOUT detected - clearing session data');
+    currentQRCode = null;
+    currentQRCodeHTML = null;
+    qrCodeTimestamp = null;
+    authenticationStatus = 'waiting';
+  } else {
+    console.log('📡 Temporary disconnection - keeping session data');
+  }
 });
 
 client.on('loading_screen', (percent, message) => {
