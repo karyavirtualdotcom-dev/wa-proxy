@@ -146,6 +146,13 @@ const server = http.createServer((req, res) => {
               .auth-status { background: #e8f5e8; border: 1px solid #4caf50; padding: 20px; border-radius: 5px; margin: 20px 0; }
               .auth-messages { text-align: left; font-family: monospace; font-size: 12px; background: #f9f9f9; padding: 15px; border-radius: 3px; margin: 20px 0; }
               .success-icon { font-size: 48px; margin: 20px 0; }
+              .handshake-steps { background: #e3f2fd; border: 1px solid #2196f3; padding: 15px; border-radius: 5px; margin: 20px 0; }
+              .step { margin: 10px 0; padding: 8px; border-radius: 3px; }
+              .step.completed { background: #e8f5e8; color: #388e3c; }
+              .progress-bar { width: 100%; height: 20px; background: #f0f0f0; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+              .progress-fill { height: 100%; background: linear-gradient(90deg, #4caf50, #8bc34a); transition: width 0.3s ease; }
+              .connection-status { font-size: 18px; font-weight: bold; margin: 15px 0; }
+              .status.connected { color: #4caf50; }
             </style>
           </head>
           <body>
@@ -265,8 +272,32 @@ async function callExternalAPI(message, userId) {
   }
 }
 
+// Clear old sessions to prevent "cannot link new device" error
+const fs = require('fs');
+const path = require('path');
+
+// Function to clear old session data
+function clearOldSessions() {
+  try {
+    const sessionPath = path.join(__dirname, '.wwebjs_auth');
+    if (fs.existsSync(sessionPath)) {
+      console.log('🧹 Clearing old session data to prevent connection issues...');
+      fs.rmSync(sessionPath, { recursive: true, force: true });
+      console.log('✅ Old session data cleared');
+    }
+  } catch (error) {
+    console.log('⚠️ Could not clear session data:', error.message);
+  }
+}
+
+// Clear sessions before starting
+clearOldSessions();
+
 const client = new Client({
-  authStrategy: new LocalAuth(),
+  authStrategy: new LocalAuth({
+    clientId: 'neuronovai-bot',
+    dataPath: path.join(__dirname, '.wwebjs_auth')
+  }),
   puppeteer: {
     headless: true,
     args: [
@@ -338,27 +369,11 @@ const client = new Client({
       '--disable-features=AudioServiceOutOfProcess',
       '--disable-features=VizDisplayCompositor',
       '--disable-gpu-sandbox',
-      '--disable-software-rasterizer',
-      '--disable-background-networking',
-      '--disable-background-timer-throttling',
-      '--disable-backgrounding-occluded-windows',
-      '--disable-renderer-backgrounding',
-      '--disable-features=AudioServiceOutOfProcess',
-      '--disable-features=VizDisplayCompositor',
-      '--disable-gpu-sandbox',
-      '--disable-software-rasterizer',
-      '--disable-background-networking',
-      '--disable-background-timer-throttling',
-      '--disable-backgrounding-occluded-windows',
-      '--disable-renderer-backgrounding',
-      '--disable-features=AudioServiceOutOfProcess',
-      '--disable-features=VizDisplayCompositor',
-      '--disable-gpu-sandbox',
       '--disable-software-rasterizer'
     ],
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
-    timeout: 60000,
-    protocolTimeout: 60000,
+    timeout: 120000, // Increased timeout to 2 minutes
+    protocolTimeout: 120000,
     ignoreDefaultArgs: ['--disable-extensions'],
     ignoreHTTPSErrors: true
   }
@@ -378,6 +393,7 @@ client.on('qr', async (qr) => {
   console.log('📊 QR code length:', qr.length);
   console.log('🔍 QR generation reason: Authentication required');
   console.log('⏰ Previous QR timestamp:', qrCodeTimestamp);
+  console.log('💡 If you see "cannot link new device", wait 2-3 minutes before scanning');
   
   // Update last generation time
   lastQRGenerationTime = now;
@@ -455,21 +471,43 @@ client.on('auth_failure', (msg) => {
   console.log('   - WhatsApp app was closed during scanning');
   console.log('   - Network connectivity issues');
   console.log('   - Multiple device limit reached');
+  console.log('   - "Cannot link new device" error (wait 2-3 minutes)');
+  
+  // Update status
+  authenticationStatus = 'failed';
+  authenticationMessages.push(`❌ Authentication failed: ${msg}`);
+  
+  // Clear session data on auth failure
+  currentQRCode = null;
+  currentQRCodeHTML = null;
+  qrCodeTimestamp = null;
+  
+  console.log('💡 Solution: Wait 2-3 minutes and try again');
 });
 
 client.on('disconnected', (reason) => {
   console.log('🔌 WhatsApp Web disconnected:', reason);
-  console.log('🔄 You may need to scan the QR code again');
   
-  // Only reset QR code if it's a LOGOUT (not a temporary disconnection)
   if (reason === 'LOGOUT') {
     console.log('🚪 LOGOUT detected - clearing session data');
+    console.log('⚠️ This might be due to "cannot link new device" error');
+    console.log('💡 Solution: Wait 2-3 minutes before trying again');
+    
+    // Clear session data
     currentQRCode = null;
     currentQRCodeHTML = null;
     qrCodeTimestamp = null;
     authenticationStatus = 'waiting';
+    
+    // Clear old sessions to prevent future issues
+    setTimeout(() => {
+      clearOldSessions();
+    }, 5000);
+    
+  } else if (reason === 'NAVIGATION') {
+    console.log('📡 Navigation disconnection - keeping session data');
   } else {
-    console.log('📡 Temporary disconnection - keeping session data');
+    console.log('📡 Other disconnection - keeping session data');
   }
 });
 
@@ -630,11 +668,31 @@ function initializeWhatsApp() {
   authenticationStatus = 'initializing';
   authenticationMessages = [];
   
+  // Add connection timeout
+  const connectionTimeout = setTimeout(() => {
+    console.log('⏰ Connection timeout - taking too long to connect');
+    console.log('💡 This might be due to "cannot link new device" error');
+    console.log('🔄 Restarting connection attempt...');
+    
+    // Clear old sessions and retry
+    clearOldSessions();
+    client.destroy();
+    
+    setTimeout(() => {
+      if (retryCount < maxRetries) {
+        retryCount++;
+        initializeWhatsApp();
+      }
+    }, 10000);
+  }, 120000); // 2 minutes timeout
+  
   client.initialize().then(() => {
+    clearTimeout(connectionTimeout);
     console.log('✅ WhatsApp client initialized successfully');
     // Start memory monitoring after successful initialization
     startMemoryMonitoring();
   }).catch(err => {
+    clearTimeout(connectionTimeout);
     retryCount++;
     console.error(`❌ Failed to initialize WhatsApp client (attempt ${retryCount}/${maxRetries}):`, err.message);
     console.error('📋 Error details:', err);
@@ -644,10 +702,14 @@ function initializeWhatsApp() {
     
     if (retryCount < maxRetries) {
       console.log(`⏳ Retrying in ${retryDelay/1000} seconds...`);
+      console.log('💡 If you see "cannot link new device", wait 2-3 minutes before retry');
       setTimeout(initializeWhatsApp, retryDelay);
     } else {
       console.error('❌ Max retries reached. WhatsApp initialization failed.');
-      console.log('🔧 This might be due to Puppeteer/Chromium issues in the container environment');
+      console.log('🔧 This might be due to:');
+      console.log('   - "Cannot link new device" error (wait 2-3 minutes)');
+      console.log('   - Puppeteer/Chromium issues in the container environment');
+      console.log('   - Network connectivity problems');
       console.log('🏥 HTTP server will continue running for health checks');
       console.log('📱 WhatsApp functionality will be unavailable until the issue is resolved');
       
