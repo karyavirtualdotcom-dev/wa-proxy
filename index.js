@@ -14,6 +14,9 @@ let authenticationMessages = [];
 let lastQRGenerationTime = null;
 const QR_COOLDOWN_MS = 10000; // 10 seconds cooldown between QR generations
 
+// In-memory user session tracking (per WhatsApp user id)
+let userSessions = {}; // { [userId]: { sessionToken, username } }
+
 // Simple HTTP server for health checks and QR code access
 const server = http.createServer((req, res) => {
   if (req.url === '/' && req.method === 'GET') {
@@ -575,6 +578,84 @@ client.on('message', async (message) => {
       messageContent = messageContent.trim();
       console.log(`📝 Extracted message content: "${messageContent}"`);
       
+      // Check for login/logout/status commands
+      const commandParts = messageContent.trim().split(/\s+/);
+      if (commandParts[0].toLowerCase() === 'login' && commandParts.length === 3) {
+        // LOGIN COMMAND
+        const username = commandParts[1];
+        const password = commandParts[2];
+        try {
+          const loginResp = await axios.post(
+            `${API_BASE_URL}/api/auth/login`,
+            { username, password },
+            { headers: { 'X-API-Key': API_KEY, 'Content-Type': 'application/json' } }
+          );
+          if (loginResp.data && loginResp.data.status === 'success') {
+            const sessionToken = loginResp.data.data.session_token;
+            userSessions[message.from] = { sessionToken, username: loginResp.data.data.user.username };
+            await message.reply(`✅ Login berhasil sebagai @${loginResp.data.data.user.username}`);
+          } else {
+            await message.reply(`❌ Login gagal: ${loginResp.data.error || 'Unknown error'}`);
+          }
+        } catch (err) {
+          let errorMsg = err.response?.data?.error || err.message || 'Unknown error';
+          await message.reply(`❌ Login gagal: ${errorMsg}`);
+        }
+        return;
+      } else if (commandParts[0].toLowerCase() === 'logout' && commandParts.length === 1) {
+        // LOGOUT COMMAND
+        const sessionInfo = userSessions[message.from];
+        if (!sessionInfo || !sessionInfo.sessionToken) {
+          await message.reply('⚠️ Anda belum login.');
+          return;
+        }
+        try {
+          const logoutResp = await axios.post(
+            `${API_BASE_URL}/api/auth/logout`,
+            {},
+            { headers: { 'X-API-Key': API_KEY, 'X-Session-Token': sessionInfo.sessionToken } }
+          );
+          if (logoutResp.data && logoutResp.data.status === 'success') {
+            delete userSessions[message.from];
+            await message.reply('✅ Logout berhasil.');
+          } else {
+            await message.reply(`❌ Logout gagal: ${logoutResp.data.error || 'Unknown error'}`);
+          }
+        } catch (err) {
+          let errorMsg = err.response?.data?.error || err.message || 'Unknown error';
+          await message.reply(`❌ Logout gagal: ${errorMsg}`);
+        }
+        return;
+      } else if (commandParts[0].toLowerCase() === 'login' && commandParts[1]?.toLowerCase() === 'status') {
+        // LOGIN STATUS COMMAND
+        const sessionInfo = userSessions[message.from];
+        if (!sessionInfo || !sessionInfo.sessionToken) {
+          await message.reply('🔒 Anda belum login.');
+          return;
+        }
+        try {
+          const statusResp = await axios.get(
+            `${API_BASE_URL}/api/auth/status`,
+            { headers: { 'X-API-Key': API_KEY, 'X-Session-Token': sessionInfo.sessionToken } }
+          );
+          if (statusResp.data && statusResp.data.status === 'success') {
+            const loggedIn = statusResp.data.data.logged_in;
+            if (loggedIn) {
+              const username = statusResp.data.data.user.username;
+              await message.reply(`✅ Status: Login sebagai @${username}`);
+            } else {
+              await message.reply('🔒 Anda belum login.');
+            }
+          } else {
+            await message.reply('❌ Gagal memeriksa status login.');
+          }
+        } catch (err) {
+          let errorMsg = err.response?.data?.error || err.message || 'Unknown error';
+          await message.reply(`❌ Gagal memeriksa status login: ${errorMsg}`);
+        }
+        return;
+      }
+
       // Check for self-introduction requests (in any language)
       const introKeywords = [
         'perkenalkan diri', 'perkenalkan', 'introduce yourself', 'who are you', 'siapa kamu',
